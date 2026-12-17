@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>建築ニュースデイリー | Architecture Daily News</title>
+<meta name="description" content="国土交通省・日経クロステック・鹿児島県の建築・住宅・公共建築ニュースを毎朝8時に自動更新">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f3f0;
+  --surface: #ffffff;
+  --ink: #1a1a1a;
+  --muted: #6b6b6b;
+  --line: #e0ddd5;
+  --accent-mlit: #2e5c8a;
+  --accent-nikkei: #c45c3e;
+  --accent-kagoshima: #5a8a6e;
+  --accent-mlit-weak: rgba(46, 92, 138, 0.08);
+  --accent-nikkei-weak: rgba(196, 92, 62, 0.08);
+  --accent-kagoshima-weak: rgba(90, 138, 110, 0.08);
+  --step--2: clamp(0.64rem, 0.62rem + 0.12vw, 0.72rem);
+  --step--1: clamp(0.80rem, 0.77rem + 0.18vw, 0.90rem);
+  --step-0: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.5rem);
+  --step-2: clamp(1.56rem, 1.4rem + 0.8vw, 2rem);
+  --step-3: clamp(1.95rem, 1.7rem + 1.25vw, 2.75rem);
+  --step-4: clamp(2.44rem, 2.05rem + 1.95vw, 3.8rem);
+  --space: clamp(1.5rem, 1.2rem + 1.5vw, 2.5rem);
+  --radius: 16px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px -12px rgba(0,0,0,0.15);
+  --shadow-hover: 0 4px 12px rgba(0,0,0,0.08), 0 16px 48px -12px rgba(0,0,0,0.22);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.8;
+  font-size: var(--step-0);
+  -webkit-font-smoothing: antialiased;
+}
+header {
+  background: rgba(255,255,255,0.92);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(12px);
+}
+.header-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space) calc(var(--space) * 1.2);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.brand {
+  font-family: "Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: var(--step-2);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.brand span {
+  display: block;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: var(--step--2);
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-top: 0.15em;
+}
+.issue-date {
+  font-size: var(--step--1);
+  color: var(--muted);
+  font-weight: 500;
+  letter-spacing: 0.05em;
+}
+.hero {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: calc(var(--space) * 2) calc(var(--space) * 1.2) calc(var(--space) * 1.5);
+}
+.hero h1 {
+  font-family: "Noto Serif JP", serif;
+  font-size: var(--step-4);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.6em;
+}
+.hero p {
+  font-size: var(--step-1);
+  color: var(--muted);
+  max-width: 640px;
+  line-height: 1.7;
+  font-weight: 300;
+}
+.hero-line {
+  width: 80px;
+  height: 4px;
+  background: var(--ink);
+  margin-top: calc(var(--space) * 0.8);
+}
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 calc(var(--space) * 1.2) calc(var(--space) * 2);
+}
+.section {
+  margin-bottom: calc(var(--space) * 2);
+}
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: calc(var(--space) * 0.8);
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+.section-indicator {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.section-title {
+  font-family: "Noto Serif JP", serif;
+  font-size: var(--step-2);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.section-meta {
+  margin-left: auto;
+  font-size: var(--step--2);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: calc(var(--space) * 0.8);
+}
+@media (max-width: 640px) {
+  .card-grid { grid-template-columns: 1fr; }
+}
+.card {
+  display: block;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  position: relative;
+}
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow: var(--shadow-hover);
+}
+.card:active { transform: translateY(-2px); }
+.card-accent {
+  height: 5px;
+  width: 100%;
+}
+.card-body {
+  padding: calc(var(--space) * 0.9);
+}
+.card-source {
+  display: inline-block;
+  font-size: var(--step--2);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.6rem;
+  padding: 0.2em 0.6em;
+  border-radius: 100px;
+}
+.card-date {
+  font-size: var(--step--2);
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.03em;
+}
+.card-title {
+  font-family: "Noto Serif JP", serif;
+  font-size: var(--step-1);
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 0.6rem;
+  letter-spacing: -0.01em;
+}
+.card-summary {
+  font-size: var(--step--1);
+  color: var(--muted);
+  line-height: 1.75;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  margin-top: 1rem;
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  transition: opacity 0.2s, gap 0.2s;
+}
+.card:hover .card-arrow {
+  opacity: 1;
+  gap: 0.5em;
+}
+.theme-mlit .section-indicator,
+.theme-mlit .card-accent { background: var(--accent-mlit); }
+.theme-mlit .card-source { background: var(--accent-mlit-weak); color: var(--accent-mlit); }
+.theme-mlit .card-arrow { color: var(--accent-mlit); }
+.theme-nikkei .section-indicator,
+.theme-nikkei .card-accent { background: var(--accent-nikkei); }
+.theme-nikkei .card-source { background: var(--accent-nikkei-weak); color: var(--accent-nikkei); }
+.theme-nikkei .card-arrow { color: var(--accent-nikkei); }
+.theme-kagoshima .section-indicator,
+.theme-kagoshima .card-accent { background: var(--accent-kagoshima); }
+.theme-kagoshima .card-source { background: var(--accent-kagoshima-weak); color: var(--accent-kagoshima); }
+.theme-kagoshima .card-arrow { color: var(--accent-kagoshima); }
+.featured-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: calc(var(--space) * 0.8);
+  margin-bottom: calc(var(--space) * 1.2);
+}
+@media (max-width: 840px) {
+  .featured-grid { grid-template-columns: 1fr; }
+}
+.card-featured {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 320px;
+}
+.card-featured .card-body {
+  padding: calc(var(--space) * 1.1);
+}
+.card-featured .card-title {
+  font-size: var(--step-2);
+  margin-bottom: 0.8rem;
+}
+.card-featured .card-summary {
+  font-size: var(--step-0);
+  -webkit-line-clamp: 4;
+}
+.notify-banner {
+  background: var(--ink);
+  color: #fff;
+  padding: 0.9rem calc(var(--space) * 1.2);
+  border-radius: var(--radius-sm);
+  margin-bottom: calc(var(--space) * 1.2);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--step--1);
+}
+.notify-banner strong {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.notify-dot {
+  width: 10px;
+  height: 10px;
+  background: #4ade80;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(74, 222, 128, 0.25);
+  flex-shrink: 0;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: calc(var(--space) * 1.2);
+  text-align: center;
+  font-size: var(--step--2);
+  color: var(--muted);
+  letter-spacing: 0.03em;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .card, .card:hover { transition: none; }
+  .notify-dot { animation: none; }
+}
+a:focus-visible {
+  outline: 3px solid var(--accent-mlit);
+  outline-offset: 2px;
+}
+@media print {
+  body { background: #fff; }
+  header, .notify-banner, footer { display: none; }
+  .card { break-inside: avoid; box-shadow: none; border: 1px solid #ddd; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">建築ニュースデイリー<span>Architecture Daily News</span></div>
+    <div class="issue-date">2026.12.17 THU</div>
+  </div>
+</header>
+
+<section class="hero">
+  <h1>今日の建築・住宅<br>重要ニュース</h1>
+  <p>国土交通省・日経クロステック・鹿児島県のRSSフィードから、毎朝8時に自動収集した最新情報を雑誌風にお届けします。</p>
+  <div class="hero-line"></div>
+</section>
+
+<main>
+
+  <div class="notify-banner">
+    <span class="notify-dot"></span>
+    <strong>自動更新済み</strong>
+    <span style="margin-left:0.5em; opacity:0.85;">各カードをクリックすると、記事の原文・詳細ページへ移動します。</span>
+  </div>
+
+  <section class="section theme-mlit">
+    <div class="section-header">
+      <span class="section-indicator"></span>
+      <h2 class="section-title">国土交通省 建築・住宅情報</h2>
+      <span class="section-meta">MLIT Press & News</span>
+    </div>
+    <div class="card-grid">
+      
+    </div>
+  </section>
+
+  <section class="section theme-nikkei">
+    <div class="section-header">
+      <span class="section-indicator"></span>
+      <h2 class="section-title">日経クロステック 建築・住宅情報</h2>
+      <span class="section-meta">Nikkei xTECH Building</span>
+    </div>
+    <div class="card-grid">
+      
+    </div>
+  </section>
+
+  <section class="section theme-kagoshima">
+    <div class="section-header">
+      <span class="section-indicator"></span>
+      <h2 class="section-title">鹿児島県 公共建築・入札情報</h2>
+      <span class="section-meta">Kagoshima Public Architecture</span>
+    </div>
+    <div class="card-grid">
+      
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <p>建築ニュースデイリー &mdash; RSSフィードに基づく自動生成・毎朝8時更新</p>
+  <p style="margin-top:0.4em; opacity:0.7;">最終更新: 2026.12.17 | 各リンク先の著作権は原著作者に帰属します</p>
+</footer>
+
+</body>
+</html>
