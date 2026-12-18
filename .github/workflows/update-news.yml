@@ -2,7 +2,7 @@ name: 建築ニュース自動更新
 
 on:
   schedule:
-    - cron: '0 23 * * *'
+    - cron: '0 * * * *'
   workflow_dispatch:
 
 permissions:
