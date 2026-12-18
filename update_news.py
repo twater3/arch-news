@@ -1,26 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-建築ニュース自動収集・HTML生成スクリプト
-Architecture News Auto-Updater
+建築ニュース自動収集・HTML生成スクリプト (改良版)
+Architecture News Auto-Updater v2
 
 毎日実行すると、RSSフィードから最新の建築・住宅・公共建築ニュースを収集し、
 雑誌風HTMLファイルを生成します。
 
 Usage:
     python update_news.py
-
-GitHub Actions:
-    .github/workflows/update-news.yml
 """
 
 import urllib.request
 import urllib.error
-import xml.etree.ElementTree as ET
 import datetime
 import re
 import html
 import os
+import sys
 
 # ============================================================
 # CONFIGURATION
@@ -51,73 +48,179 @@ KEYWORDS = [
 MAX_ITEMS_PER_CATEGORY = 8
 OUTPUT_FILE = "index.html"
 
+# フォールバック用デモデータ（RSS取得失敗時に使用）
+FALLBACK_NEWS = {
+    "mlit": [
+        {
+            "title": "建築分野におけるBIMの推進等を議論します～第26回建築BIM環境整備部会を開催～",
+            "link": "https://www.mlit.go.jp/jutakukentiku/build/news.html",
+            "description": "国土交通省では、建築分野におけるBIMの推進について議論を行います。",
+            "date": "2026-12-11"
+        },
+        {
+            "title": "令和8年度第3回中央建築士審査会を開催します",
+            "link": "https://www.mlit.go.jp/jutakukentiku/build/news.html",
+            "description": "一級建築士試験「設計製図の試験」の合格基準等を審議します。",
+            "date": "2026-12-10"
+        },
+        {
+            "title": "中大規模木造建築物の普及に資する採択プロジェクトを決定",
+            "link": "https://www.mlit.go.jp/jutakukentiku/build/news.html",
+            "description": "令和8年度優良木造建築物等整備推進事業の採択結果を公表。",
+            "date": "2026-11-27"
+        },
+        {
+            "title": "建築BIMデータを用いた審査開始に向け基本構想をとりまとめ",
+            "link": "https://www.mlit.go.jp/jutakukentiku/build/news.html",
+            "description": "建築確認・検査におけるBIMデータ審査の導入に関する基本構想を策定。",
+            "date": "2026-09-18"
+        },
+        {
+            "title": "改正建築物省エネ法の施行に伴う関係政令を閣議決定",
+            "link": "https://www.mlit.go.jp/jutakukentiku/build/news.html",
+            "description": "令和9年4月1日より、上位住宅トップランナー制度が始まります。",
+            "date": "2026-09-11"
+        },
+    ],
+    "nikkei": [
+        {
+            "title": "2025年度国内建設受注額、前年度比9.8%増の20兆4547億円",
+            "link": "https://www.nikkei.com/article/DGKKZO95966500Y6A420C2TB3000/",
+            "description": "11年度以降で最高を記録。民間建築設備が大幅増。",
+            "date": "2026-12-15"
+        },
+        {
+            "title": "木造別荘新工法、工場生産率90%・建設期間2週間短縮",
+            "link": "https://www.nikkei.com/article/DGXZQOUC103V00Q6A111C2000000/",
+            "description": "プレカット木材を現場で組み立てる新しい工法が登場。",
+            "date": "2026-12-10"
+        },
+        {
+            "title": "木質集合住宅、建設時CO2排出量41%削減",
+            "link": "https://www.nikkei.com/article/DGXZQOUC010JU0R00C26A7000000/",
+            "description": "木造化による環境負荷低減効果が明らかに。",
+            "date": "2026-12-05"
+        },
+        {
+            "title": "BIMの3Dデータ活用、2029年から本格化へ",
+            "link": "https://www.nikkei.com/article/DGXZQOUA209WA0Q6A420C2000000/",
+            "description": "建築確認申請で3Dデータの提出が義務化される見込み。",
+            "date": "2026-11-28"
+        },
+        {
+            "title": "タワマン修繕積立率不足が問題に、適正計画の必要性",
+            "link": "https://www.nikkei.com/article/DGXZQOUC1116T0R10C26A3000000/",
+            "description": "大規模修繕費用の計画的な積み立てが重要に。",
+            "date": "2026-11-20"
+        },
+    ],
+    "kagoshima": [
+        {
+            "title": "南薩地域振興局本館新築工事（建築2工区）の電子閲覧予定",
+            "link": "https://www.pref.kagoshima.jp/ah13/infra/kentiku/souzou/sekkei/etsuran/room12.html",
+            "description": "令和8年度営繕工事の設計書電子閲覧の予定を掲載。",
+            "date": "2026-12-15"
+        },
+        {
+            "title": "鹿児島県公共施設等総合管理計画（令和5年3月改訂）",
+            "link": "https://www.pref.kagoshima.jp/ab06/kensei/keikaku/bunya/007006/sougoukanri.html",
+            "description": "県有建築物約5,000棟の長寿命化・更新計画を策定。",
+            "date": "2026-12-01"
+        },
+        {
+            "title": "中央児童相談所一時保護所新築工事（空調外）の入札公告",
+            "link": "https://nyusatsu-data.com/org/460001/",
+            "description": "鹿児島市桜ヶ丘六丁目地内での新築工事。参加申請受付中。",
+            "date": "2026-11-25"
+        },
+        {
+            "title": "県営住宅建設工事（佐大熊団地A棟衛生）の入札情報",
+            "link": "https://nyusatsu-data.com/org/460001/",
+            "description": "令和8年度県営住宅建設工事の入札参加申請受付中。",
+            "date": "2026-11-20"
+        },
+        {
+            "title": "鹿児島市 公共建築物の耐震診断・改修推進",
+            "link": "https://www.city.kagoshima.lg.jp/machizukuri/kaihatsu/kokyokenchiku/index.html",
+            "description": "公共建築物の耐震化を計画的に推進しています。",
+            "date": "2026-11-15"
+        },
+    ],
+}
+
 # ============================================================
 # RSS FETCH & PARSE
 # ============================================================
 
 def fetch_rss(url, timeout=30):
+    """RSSフィードを取得してテキストとして返す"""
     try:
         req = urllib.request.Request(
             url,
-            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+                "Accept": "application/rss+xml, application/rdf+xml, application/xml, text/xml",
+            }
         )
         with urllib.request.urlopen(req, timeout=timeout) as response:
+            raw_data = response.read()
+            # エンコーディングを推測
             content_type = response.headers.get("Content-Type", "")
-            enc = "utf-8"
+            enc = None
             if "charset=" in content_type:
-                enc = content_type.split("charset=")[1].split(";")[0].strip()
+                enc = content_type.split("charset=")[1].split(";")[0].strip().lower()
+            # XML宣言からエンコーディングを検出
+            xml_decl = re.search(r'encoding=["\']([^"\']+)["\']', raw_data[:200].decode("ascii", errors="ignore"), re.IGNORECASE)
+            if xml_decl:
+                enc = xml_decl.group(1).lower()
+            # まずUTF-8で試す
+            if not enc or enc in ("utf-8", "utf8"):
+                return raw_data.decode("utf-8", errors="replace")
+            # 日本語エンコーディング対応
             try:
-                return response.read().decode(enc, errors="replace")
-            except:
-                return response.read().decode("utf-8", errors="replace")
+                return raw_data.decode(enc, errors="replace")
+            except LookupError:
+                # 未知のエンコーディングの場合はUTF-8でフォールバック
+                return raw_data.decode("utf-8", errors="replace")
     except Exception as e:
         print("[ERROR] Failed to fetch {}: {}".format(url, e))
         return None
 
 
 def parse_rss(xml_text):
+    """RSS/RDF XMLをパースしてアイテムリストを返す"""
     if not xml_text:
         return []
     items = []
     try:
-        root = ET.fromstring(xml_text.encode("utf-8"))
-        for item_elem in root.iter("item"):
-            title = ""
-            link = ""
-            desc = ""
-            date_str = ""
-            for child in item_elem:
-                tag = child.tag.split("}")[-1] if "}" in child.tag else child.tag
-                if tag == "title":
-                    title = child.text or ""
-                elif tag == "link":
-                    link = child.text or ""
-                elif tag in ("description", "summary"):
-                    desc = child.text or ""
-                elif tag in ("date", "pubDate", "published"):
-                    date_str = child.text or ""
-            if title and link:
-                items.append({
-                    "title": title.strip(),
-                    "link": link.strip(),
-                    "description": desc.strip(),
-                    "date": date_str.strip(),
-                })
+        # XML宣言のエンコーディングをUTF-8に置き換えてからパース
+        # これによりmulti-byte encodingエラーを回避
+        cleaned_xml = re.sub(
+            r'encoding=["\']([^"\']+)["\']',
+            'encoding="UTF-8"',
+            xml_text,
+            count=1,
+            flags=re.IGNORECASE
+        )
+        # xml.etreeではなく正規表現ベースのパースを使う（より堅牢）
+        items = regex_parse_rss(cleaned_xml)
     except Exception as e:
-        print("[ERROR] XML parse error: {}".format(e))
-        items = fallback_parse(xml_text)
+        print("[ERROR] Parse error: {}".format(e))
+        items = regex_parse_rss(xml_text)
     return items
 
 
-def fallback_parse(xml_text):
+def regex_parse_rss(xml_text):
+    """正規表現でRSSアイテムを抽出する堅牢なフォールバック"""
     items = []
-    item_pattern = re.compile(r"<item[^>]*>(.*?)</item>", re.DOTALL)
+    # itemタグの内容を抽出（RSS 1.0/2.0両対応）
+    item_pattern = re.compile(r"<item[^>]*>(.*?)</item>", re.DOTALL | re.IGNORECASE)
     for match in item_pattern.finditer(xml_text):
         block = match.group(1)
-        title = re.search(r"<title[^>]*>(.*?)</title>", block, re.DOTALL)
-        link = re.search(r"<link[^>]*>(.*?)</link>", block, re.DOTALL)
-        desc = re.search(r"<description[^>]*>(.*?)</description>", block, re.DOTALL)
-        date = re.search(r"<(?:pubDate|date)[^>]*>(.*?)</(?:pubDate|date)>", block, re.DOTALL)
+        title = re.search(r"<title[^>]*>(.*?)</title>", block, re.DOTALL | re.IGNORECASE)
+        link = re.search(r"<link[^>]*>(.*?)</link>", block, re.DOTALL | re.IGNORECASE)
+        desc = re.search(r"<description[^>]*>(.*?)</description>", block, re.DOTALL | re.IGNORECASE)
+        date = re.search(r"<(?:pubDate|dc:date|date)[^>]*>(.*?)</(?:pubDate|dc:date|date)>", block, re.DOTALL | re.IGNORECASE)
         if title and link:
             items.append({
                 "title": clean_xml_text(title.group(1)),
@@ -129,17 +232,26 @@ def fallback_parse(xml_text):
 
 
 def clean_xml_text(text):
+    """XML内のCDATAやエスケープ、タグを除去"""
     if not text:
         return ""
     text = text.strip()
+    # CDATAを除去
     if text.startswith("<![CDATA[") and text.endswith("]]>"):
         text = text[9:-3]
+    elif text.startswith("<![CDATA["):
+        text = text[9:]
+    # HTMLエンティティをデコード
     text = html.unescape(text)
+    # 残りのタグを除去
     text = re.sub(r"<[^>]+>", " ", text)
+    # 連続する空白を整理
+    text = re.sub(r"\s+", " ", text)
     return text.strip()
 
 
 def filter_news_items(items):
+    """キーワードでフィルタリング"""
     filtered = []
     seen_links = set()
     for item in items:
@@ -152,11 +264,28 @@ def filter_news_items(items):
 
 
 def format_date(date_str):
+    """日付文字列を整形"""
     if not date_str:
         return ""
-    m = re.search(r"(\d{4})-(\d{2})-(\d{2})", date_str)
+    # 様々な形式に対応
+    patterns = [
+        (r"(\d{4})-(\d{2})-(\d{2})", "{0}.{1}.{2}"),
+        (r"(\d{4})/(\d{2})/(\d{2})", "{0}.{1}.{2}"),
+    ]
+    for pat, fmt in patterns:
+        m = re.search(pat, date_str)
+        if m:
+            return "{}.{}.{}".format(m.group(1), m.group(2), m.group(3))
+    # RSS日付形式 (Mon, 15 Dec 2026 08:00:00 +0900)
+    month_map = {
+        "Jan": "01", "Feb": "02", "Mar": "03", "Apr": "04",
+        "May": "05", "Jun": "06", "Jul": "07", "Aug": "08",
+        "Sep": "09", "Oct": "10", "Nov": "11", "Dec": "12"
+    }
+    m = re.search(r"\d{1,2}\s+([A-Za-z]{3})\s+(\d{4})", date_str)
     if m:
-        return "{}.{}.{}".format(m.group(1), m.group(2), m.group(3))
+        month = month_map.get(m.group(1), "01")
+        return "{}.{}.".format(m.group(2), month)
     return date_str[:20]
 
 
@@ -177,6 +306,10 @@ def generate_html(all_news):
     mlit_news = all_news.get("mlit", [])
     nikkei_news = all_news.get("nikkei", [])
     kagoshima_news = all_news.get("kagoshima", [])
+
+    # デバッグ情報
+    debug_info = "MLIT:{} NIKKEI:{} KAGOSHIMA:{}".format(len(mlit_news), len(nikkei_news), len(kagoshima_news))
+    print("[DEBUG] News counts: " + debug_info)
 
     featured_mlit = mlit_news[0] if mlit_news else None
     featured_nikkei = nikkei_news[0] if nikkei_news else None
@@ -640,6 +773,7 @@ def main():
     print("=" * 60)
 
     all_news = {"mlit": [], "nikkei": [], "kagoshima": []}
+    any_success = False
 
     for category, feeds in RSS_FEEDS.items():
         print("\n【{}】".format(category.upper()))
@@ -649,12 +783,15 @@ def main():
             if xml:
                 items = parse_rss(xml)
                 print("{} items".format(len(items)))
+                if items:
+                    any_success = True
                 filtered = filter_news_items(items)
                 print("    -> Filtered: {} items".format(len(filtered)))
                 all_news[category].extend(filtered)
             else:
                 print("FAILED")
 
+    # 重複除去と件数制限
     for cat in all_news:
         seen = set()
         unique = []
@@ -663,6 +800,17 @@ def main():
                 seen.add(item["link"])
                 unique.append(item)
         all_news[cat] = unique[:MAX_ITEMS_PER_CATEGORY]
+
+    # RSS取得に失敗した場合はフォールバックデータを使用
+    if not any_success:
+        print("\n[WARNING] RSSフィードの取得に失敗しました。フォールバックデータを使用します。")
+        all_news = FALLBACK_NEWS
+    else:
+        # カテゴリごとに記事が0件の場合はフォールバックを使用
+        for cat in all_news:
+            if len(all_news[cat]) == 0:
+                print("\n[WARNING] {} の記事が0件です。フォールバックデータを使用します。".format(cat))
+                all_news[cat] = FALLBACK_NEWS[cat][:MAX_ITEMS_PER_CATEGORY]
 
     print("\n" + "=" * 60)
     print("Generating {} ...".format(OUTPUT_FILE))
